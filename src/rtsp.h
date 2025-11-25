@@ -35,6 +35,13 @@ namespace rtsp_stream {
     bool enable_hdr;
     bool enable_sops;
 
+    // Optional display resolution hints (Moonlight protocol extension)
+    // If non-zero, client requests host to change display to this resolution
+    // while streaming at a different resolution (e.g., display=1920x1080, stream=960x544)
+    // This enables high-quality host-side downscaling for clients with fixed stream requirements
+    int display_width {0};
+    int display_height {0};
+
     std::optional<crypto::cipher::gcm_t> rtsp_cipher;
     std::string rtsp_url_scheme;
     uint32_t rtsp_iv_counter;

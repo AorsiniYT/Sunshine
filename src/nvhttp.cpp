@@ -330,6 +330,30 @@ namespace nvhttp {
     uint32_t prepend_iv = util::endian::big<uint32_t>(util::from_view(get_arg(args, "rikeyid")));
     auto prepend_iv_p = (uint8_t *) &prepend_iv;
     std::copy(prepend_iv_p, prepend_iv_p + sizeof(prepend_iv), std::begin(launch_session->iv));
+
+    // Parse optional display resolution hints (Moonlight protocol extension)
+    // These allow clients to request a specific host display resolution
+    // independent of the stream resolution (e.g., stream 960x544, display 1920x1080)
+    auto it_display_w = args.find("displayWidth");
+    auto it_display_h = args.find("displayHeight");
+    if (it_display_w != args.end() && it_display_h != args.end()) {
+      try {
+        launch_session->display_width = std::stoi(it_display_w->second);
+        launch_session->display_height = std::stoi(it_display_h->second);
+        
+        if (launch_session->display_width > 0 && launch_session->display_height > 0) {
+          BOOST_LOG(info) << "Client requested display resolution: "
+                          << launch_session->display_width << "x" 
+                          << launch_session->display_height
+                          << " (stream: " << launch_session->width << "x" << launch_session->height << ")";
+        }
+      } catch (...) {
+        BOOST_LOG(warning) << "Invalid displayWidth/displayHeight parameters, ignoring";
+        launch_session->display_width = 0;
+        launch_session->display_height = 0;
+      }
+    }
+
     return launch_session;
   }
 

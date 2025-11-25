@@ -758,7 +758,26 @@ namespace display_device {
   }
 
   void configure_display(const config::video_t &video_config, const rtsp_stream::launch_session_t &session) {
-    const auto result {parse_configuration(video_config, session)};
+    // Use display resolution hints if provided by client, otherwise fall back to stream resolution
+    // This allows clients to request a specific host display resolution independent of stream resolution
+    // Example: Client streams 960x544 but wants host display at 1920x1080 for high-quality downscaling
+    int target_width = session.width;
+    int target_height = session.height;
+    
+    if (session.display_width > 0 && session.display_height > 0) {
+      target_width = session.display_width;
+      target_height = session.display_height;
+      BOOST_LOG(info) << "Using client display hint for host resolution: "
+                      << target_width << "x" << target_height
+                      << " (stream resolution: " << session.width << "x" << session.height << ")";
+    }
+    
+    // Create a modified session with target resolution for parsing
+    auto modified_session = session;
+    modified_session.width = target_width;
+    modified_session.height = target_height;
+    
+    const auto result {parse_configuration(video_config, modified_session)};
     if (const auto *parsed_config {std::get_if<SingleDisplayConfiguration>(&result)}; parsed_config) {
       configure_display(*parsed_config);
       return;
